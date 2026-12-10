@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #343b4e #14171f;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: #14171f;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #343b4e;
+    border-radius: 4px;
+    border: 2px solid #14171f;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #4b5570;
+  }
+}
+
+.beacon-input {
+  background-color: #12151c;
+  border: 1px solid #2c3344;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #e6e9f0;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.beacon-input:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+}
+
+.beacon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.beacon-btn-primary {
+  background-color: #7c3aed;
+  color: #ffffff;
+  border: 1px solid #8b5cf6;
+}
+
+.beacon-btn-primary:hover {
+  background-color: #6d28d9;
+}
+
+.beacon-btn-secondary {
+  background-color: #202532;
+  color: #d6dbe6;
+  border: 1px solid #30374a;
+}
+
+.beacon-btn-secondary:hover {
+  background-color: #282f40;
+  color: #ffffff;
+}
+
+.beacon-btn-danger {
+  background-color: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.beacon-btn-danger:hover {
+  background-color: rgba(239, 68, 68, 0.25);
+}
+
+.beacon-card {
+  background-color: #181c25;
+  border: 1px solid #262c3b;
+  border-radius: 8px;
+}

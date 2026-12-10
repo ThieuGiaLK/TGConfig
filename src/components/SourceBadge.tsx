@@ -1,0 +1,93 @@
+import React from 'react';
+
+interface SourceBadgeProps {
+  isOfficial?: boolean;
+  pack?: string | null;
+  className?: string;
+}
+
+export function getSourceText(isOfficial?: boolean, pack?: string | null): string {
+  if (isOfficial !== false) {
+    return pack && !['Ark Official', 'Ark Prime'].includes(pack)
+      ? `(Vanilla · ${pack})`
+      : '(Vanilla)';
+  }
+  return `(Mod: ${pack || 'Custom'})`;
+}
+
+export const SourceBadge: React.FC<SourceBadgeProps> = ({ isOfficial, pack, className = '' }) => {
+  const isVanilla = isOfficial !== false;
+  if (isVanilla) {
+    return (
+      <span
+        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0 ${className}`}
+        title={pack ? `Vanilla (${pack})` : 'Vanilla'}
+      >
+        Vanilla
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0 max-w-[160px] truncate ${className}`}
+      title={`Mod: ${pack || 'Custom'}`}
+    >
+      Mod: {pack || 'Custom'}
+    </span>
+  );
+};
+
+export function collectModNames(items: { isOfficial?: boolean; pack?: string | null }[]): string[] {
+  const set = new Set<string>();
+  for (const it of items) {
+    if (it.isOfficial === false && it.pack) {
+      set.add(it.pack);
+    }
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+}
+
+export function matchesSourceFilter(
+  item: { isOfficial?: boolean; pack?: string | null },
+  filter: string
+): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'vanilla') return item.isOfficial !== false;
+  if (filter === 'all_mods') return item.isOfficial === false;
+  if (filter.startsWith('mod:')) {
+    const modName = filter.slice(4);
+    return item.isOfficial === false && (item.pack || '') === modName;
+  }
+  return true;
+}
+
+interface SourceFilterSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  modNames: string[];
+  className?: string;
+}
+
+export const SourceFilterSelect: React.FC<SourceFilterSelectProps> = ({
+  value,
+  onChange,
+  modNames,
+  className = '',
+}) => {
+  return (
+    <select
+      className={`beacon-input text-xs ${className}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="all">Tất cả (Vanilla + Mod)</option>
+      <option value="vanilla">Vanilla</option>
+      {modNames.length > 0 && <option value="all_mods">Tất cả Mod ({modNames.length})</option>}
+      {modNames.map((name) => (
+        <option key={name} value={`mod:${name}`}>
+          Mod: {name}
+        </option>
+      ))}
+    </select>
+  );
+};
