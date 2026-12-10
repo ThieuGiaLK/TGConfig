@@ -1,8 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { BeaconDataset, BeaconProject } from '../../types/beacon';
 import { generateServerConfig } from '../../engine/iniGenerator';
-import { importIniIntoProject } from '../../engine/iniImporter';
-import { Copy, Check, Download, Upload, FileCode2, Terminal, FolderDown } from 'lucide-react';
+import { importIniIntoProject, ImportSummary } from '../../engine/iniImporter';
+import { Copy, Check, Download, Upload, FileCode2, CheckCircle2 } from 'lucide-react';
 
 interface Props {
   project: BeaconProject;
@@ -11,18 +11,20 @@ interface Props {
 }
 
 export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceProject }) => {
-  const output = useMemo(() => generateServerConfig(project, dataset), [project, dataset]);
+  const output = useMemo(() => {
+    const raw = generateServerConfig(project, dataset);
+    // Keep strictly Game.ini and GameUserSettings.ini
+    const filtered = raw.files.filter(
+      (f) => f.filename === 'Game.ini' || f.filename === 'GameUserSettings.ini'
+    );
+    return { ...raw, files: filtered.length > 0 ? filtered : raw.files };
+  }, [project, dataset]);
+
   const [activeFileIdx, setActiveFileIdx] = useState(0);
   const [copied, setCopied] = useState(false);
   const [importText, setImportText] = useState('');
-  const [importTargetName, setImportTargetName] = useState(
-    project.gameId === 'Palworld'
-      ? 'PalWorldSettings.ini'
-      : project.gameId === '7DaysToDie'
-      ? 'serverconfig.xml'
-      : 'GameUserSettings.ini'
-  );
-  const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [importTargetName, setImportTargetName] = useState<'auto' | 'GameUserSettings.ini' | 'Game.ini'>('auto');
+  const [lastImport, setLastImport] = useState<{ filename: string; summary: ImportSummary } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeFile = output.files[activeFileIdx] || output.files[0];
@@ -49,39 +51,53 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
     }
   };
 
-  const exportProjectJson = () => {
-    const safeName = project.name.replace(/[^a-z0-9-_]+/gi, '_') || 'tgconfig_project';
-    downloadBlob(`${safeName}.tgconfig.json`, JSON.stringify(project, null, 2));
-  };
-
   const handleImportContent = (filename: string, text: string) => {
-    if (filename.endsWith('.json') || text.trim().startsWith('{')) {
-      try {
-        const parsed = JSON.parse(text);
-        if (parsed && parsed.gameId && parsed.name) {
-          onReplaceProject({ ...parsed, id: project.id, updatedAt: Date.now() });
-          setImportStatus(`Đã nhập dự án "${parsed.name}" thành công.`);
-          return;
-        }
-      } catch {
-        // fall through to INI parser
-      }
-    }
     const { updated, summary } = importIniIntoProject(project, dataset, filename, text);
     onReplaceProject(updated);
-    setImportStatus(
-      `Imported ${filename}: ${summary.matchedOptions} general options, ${summary.importedOverrides} editor overrides, ${summary.unmatchedLines} custom lines.`
-    );
+    setLastImport({ filename, summary });
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      handleImportContent(file.name, String(reader.result || ''));
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    // Support uploading both Game.ini and GameUserSettings.ini at the same time!
+    const fileArray = Array.from(files);
+    let workingProject = project;
+    const combinedSummary: ImportSummary = {
+      matchedOptions: 0,
+      importedOverrides: 0,
+      unmatchedLines: 0,
+      breakdown: {},
     };
-    reader.readAsText(file);
+
+    Promise.all(
+      fileArray.map(
+        (file) =>
+          new Promise<{ name: string; text: string }>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve({ name: file.name, text: String(reader.result || '') });
+            reader.readAsText(file);
+          })
+      )
+    ).then((loaded) => {
+      for (const item of loaded) {
+        const res = importIniIntoProject(workingProject, dataset, item.name, item.text);
+        workingProject = res.updated;
+        combinedSummary.matchedOptions += res.summary.matchedOptions;
+        combinedSummary.importedOverrides += res.summary.importedOverrides;
+        combinedSummary.unmatchedLines += res.summary.unmatchedLines;
+        for (const [k, v] of Object.entries(res.summary.breakdown)) {
+          combinedSummary.breakdown[k] = (combinedSummary.breakdown[k] || 0) + v;
+        }
+      }
+      onReplaceProject(workingProject);
+      setLastImport({
+        filename: loaded.map((l) => l.name).join(' + '),
+        summary: combinedSummary,
+      });
+    });
+
     e.target.value = '';
   };
 
@@ -91,25 +107,20 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
         <div>
           <h2 className="text-xl font-semibold text-white">Export & Import Configuration</h2>
           <p className="text-sm text-slate-400">
-            Live-generated server configuration ready for Nitrado, GPortal, Dedicated Servers, or Local Hosting.
+            Xuất hoặc nhập trực tiếp <code className="text-violet-300">Game.ini</code> &{' '}
+            <code className="text-cyan-300">GameUserSettings.ini</code> — tự động nhận dạng và phân loại thông số vào đúng từng mục chỉnh sửa.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button onClick={exportProjectJson} className="beacon-btn beacon-btn-secondary">
-            <FolderDown className="w-4 h-4 text-cyan-400" />
-            Lưu .tgconfig.json
-          </button>
-          <button onClick={downloadAll} className="beacon-btn beacon-btn-primary">
-            <Download className="w-4 h-4" />
-            Download All Config Files
-          </button>
-        </div>
+        <button onClick={downloadAll} className="beacon-btn beacon-btn-primary">
+          <Download className="w-4 h-4" />
+          Tải Game.ini & GameUserSettings.ini
+        </button>
       </div>
 
-      {/* Live Output Viewer */}
+      {/* Live Output Viewer (Game.ini & GameUserSettings.ini only) */}
       <div className="beacon-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#12151c] border-b border-[#262c3b]">
-          <div className="flex items-center gap-1 overflow-x-auto">
+          <div className="flex items-center gap-1">
             {output.files.map((f, idx) => (
               <button
                 key={f.filename}
@@ -132,14 +143,14 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
                 className="beacon-btn beacon-btn-secondary text-xs py-1 px-2.5"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? 'Copied!' : 'Copy'}
+                {copied ? 'Đã copy!' : 'Copy'}
               </button>
               <button
                 onClick={() => downloadBlob(activeFile.filename, activeFile.content)}
                 className="beacon-btn beacon-btn-secondary text-xs py-1 px-2.5"
               >
                 <Download className="w-3.5 h-3.5" />
-                Download
+                Tải {activeFile.filename}
               </button>
             </div>
           )}
@@ -147,45 +158,27 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
         <pre className="p-4 text-xs font-mono text-slate-200 overflow-x-auto max-h-[420px] leading-relaxed whitespace-pre-wrap break-all">
           {activeFile?.content.trim()
             ? activeFile.content
-            : `; ${activeFile?.filename} has no overrides yet.\n; Modify settings in any editor on the left to generate lines here.`}
+            : `; ${activeFile?.filename} chưa có cấu hình tùy chỉnh.\n; Chỉnh thông số ở các mục bên trái hoặc Import file INI bên dưới.`}
         </pre>
       </div>
-
-      {output.commandLine && (
-        <div className="beacon-card p-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
-              <Terminal className="w-4 h-4" /> Generated Launch Command-Line Parameters
-            </span>
-            <button
-              onClick={() => copyContent(output.commandLine)}
-              className="text-xs text-violet-400 hover:underline cursor-pointer"
-            >
-              Copy Flags
-            </button>
-          </div>
-          <code className="block p-3 rounded bg-[#12151c] border border-[#242a38] text-xs font-mono text-amber-200 break-all">
-            {output.commandLine}
-          </code>
-        </div>
-      )}
 
       {/* Import Section */}
       <div className="beacon-card p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Upload className="w-4 h-4 text-emerald-400" /> Nhập file Config hoặc .tgconfig.json
+              <Upload className="w-4 h-4 text-emerald-400" /> Nhập Game.ini / GameUserSettings.ini để chỉnh sửa tiếp
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Tải lên Game.ini, GameUserSettings.ini, PalWorldSettings.ini, serverconfig.xml hoặc file dự án .tgconfig.json.
+              Hỗ trợ chọn cùng lúc cả 2 file hoặc dán trực tiếp nội dung INI. Hệ thống tự nhận dạng và đưa vào đúng từng mục (Loot Drops, Crafting, Stack, Breeding, General Settings...).
             </p>
           </div>
           <div>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".ini,.xml,.json,.txt"
+              accept=".ini,.txt"
+              multiple
               className="hidden"
               onChange={handleFileUpload}
             />
@@ -194,44 +187,71 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
               className="beacon-btn beacon-btn-secondary"
             >
               <Upload className="w-3.5 h-3.5" />
-              Choose File...
+              Chọn file .ini (1 hoặc 2 file)...
             </button>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400">Or paste content as:</span>
+          <span className="text-xs text-slate-400">Hoặc dán nội dung vào đây:</span>
           <select
             className="beacon-input text-xs py-1"
             value={importTargetName}
-            onChange={(e) => setImportTargetName(e.target.value)}
+            onChange={(e) => setImportTargetName(e.target.value as 'auto' | 'GameUserSettings.ini' | 'Game.ini')}
           >
+            <option value="auto">Tự động nhận dạng (Game.ini / GameUserSettings.ini)</option>
             <option value="GameUserSettings.ini">GameUserSettings.ini</option>
             <option value="Game.ini">Game.ini</option>
-            <option value="PalWorldSettings.ini">PalWorldSettings.ini</option>
-            <option value="serverconfig.xml">serverconfig.xml</option>
-            <option value="project.tgconfig.json">.tgconfig.json</option>
           </select>
         </div>
 
         <textarea
-          rows={5}
+          rows={6}
           className="beacon-input w-full font-mono text-xs"
-          placeholder="Dán nội dung INI / XML / JSON dự án vào đây..."
+          placeholder="Dán nội dung Game.ini hoặc GameUserSettings.ini vào đây..."
           value={importText}
           onChange={(e) => setImportText(e.target.value)}
         />
-        <div className="flex items-center justify-between">
-          <div className="text-xs text-emerald-400">{importStatus}</div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex-1 min-w-[200px]">
+            {lastImport && (
+              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 space-y-1">
+                <div className="font-semibold flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  Đã nhập {lastImport.filename}: {lastImport.summary.importedOverrides} thông số chuyên biệt +{' '}
+                  {lastImport.summary.matchedOptions} cài đặt chung
+                  {lastImport.summary.unmatchedLines > 0
+                    ? ` (${lastImport.summary.unmatchedLines} dòng mod/tùy chỉnh đưa vào Custom Config)`
+                    : ''}
+                </div>
+                {Object.keys(lastImport.summary.breakdown).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {Object.entries(lastImport.summary.breakdown).map(([cat, cnt]) => (
+                      <span
+                        key={cat}
+                        className="px-2 py-0.5 rounded bg-[#12151c] border border-emerald-500/25 text-[11px] text-slate-200"
+                      >
+                        {cat}: <strong className="text-emerald-300">{cnt}</strong>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
           <button
             disabled={!importText.trim()}
             onClick={() => {
-              handleImportContent(importTargetName, importText);
+              handleImportContent(
+                importTargetName === 'auto' ? 'Auto-Detected INI' : importTargetName,
+                importText
+              );
               setImportText('');
             }}
-            className="beacon-btn beacon-btn-primary disabled:opacity-40"
+            className="beacon-btn beacon-btn-primary disabled:opacity-40 shrink-0"
           >
-            Import Pasted Config
+            Nhập & Tự Phân Loại
           </button>
         </div>
       </div>
