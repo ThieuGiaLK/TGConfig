@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { BeaconDataset, BeaconProject, SpawnPointOverride, SpawnWeightOverride } from '../../types/beacon';
 import { Plus, Trash2, Search, Bug } from 'lucide-react';
-import { SourceBadge, parseExternalClass } from '../SourceBadge';
+import { SourceBadge, resolveExternalCreature } from '../SourceBadge';
 
 interface Props {
   project: BeaconProject;
@@ -210,9 +210,9 @@ export const CreatureSpawnsEditor: React.FC<Props> = ({ project, dataset, onChan
                     onChange={(e) => setCrSearch(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && crSearch.trim()) {
-                        const parsed = parseExternalClass(crSearch);
-                        if (parsed) {
-                          addCreatureToSpawnPoint(parsed.cls, `${parsed.label} (Mã ngoài)`);
+                        const res = resolveExternalCreature(crSearch, allCreatures);
+                        if (res) {
+                          addCreatureToSpawnPoint(res.cls, res.label);
                           setCrSearch('');
                         }
                       }
@@ -220,18 +220,30 @@ export const CreatureSpawnsEditor: React.FC<Props> = ({ project, dataset, onChan
                   />
                   {crSearch.trim() && (
                     <div className="mt-1.5 max-h-40 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
-                      <button
-                        onClick={() => {
-                          const parsed = parseExternalClass(crSearch);
-                          if (parsed) {
-                            addCreatureToSpawnPoint(parsed.cls, `${parsed.label} (Mã ngoài)`);
-                            setCrSearch('');
-                          }
-                        }}
-                        className="w-full text-left px-2 py-1.5 rounded text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 flex items-center justify-between gap-2 cursor-pointer border border-amber-500/25 mb-1"
-                      >
-                        <span>+ Dùng trực tiếp mã ngoài: {parseExternalClass(crSearch)?.cls}</span>
-                      </button>
+                      {(() => {
+                        const res = resolveExternalCreature(crSearch, allCreatures);
+                        if (!res) return null;
+                        return (
+                          <button
+                            onClick={() => {
+                              addCreatureToSpawnPoint(res.cls, res.label);
+                              setCrSearch('');
+                            }}
+                            className={`w-full text-left px-2 py-1.5 rounded text-xs flex items-center justify-between gap-2 cursor-pointer mb-1 ${
+                              res.found
+                                ? 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                : 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/25'
+                            }`}
+                          >
+                            <span className="flex items-center gap-1.5 truncate">
+                              <span>
+                                {res.found ? `✓ Có trong DB: ${res.label}` : `+ Dùng mã ngoài: ${res.cls}`}
+                              </span>
+                              {res.found && <SourceBadge isOfficial={res.isOfficial} pack={res.pack} />}
+                            </span>
+                          </button>
+                        );
+                      })()}
                       {filteredCreatures.map((c) => (
                         <button
                           key={c.id}

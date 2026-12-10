@@ -14,7 +14,8 @@ import {
   SourceFilterSelect,
   collectModNames,
   matchesSourceFilter,
-  parseExternalClass,
+  resolveExternalDrop,
+  resolveExternalEngram,
 } from '../SourceBadge';
 import {
   Plus,
@@ -192,14 +193,31 @@ export const LootDropsEditor: React.FC<Props> = ({ project, dataset, onChange })
   };
 
   const addExternalDrop = () => {
-    const parsed = parseExternalClass(extDropCode, extDropLabel);
-    if (!parsed) return;
+    const resolved = resolveExternalDrop(extDropCode, allDrops, allCreatures, extDropLabel);
+    if (!resolved) return;
+
+    // If matched an existing LootDrop in DB, use DB definition directly
+    if (resolved.foundDrop) {
+      addLootDrop(resolved.foundDrop, dinoMode === 'replace');
+      setExtDropCode('');
+      setExtDropLabel('');
+      return;
+    }
+
+    // If matched an existing Creature in DB, use DB creature directly
+    if (resolved.foundCreature) {
+      addDinoDrop(resolved.foundCreature, false);
+      setExtDropCode('');
+      setExtDropLabel('');
+      return;
+    }
+
     const id = `ext_drop_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const setId = uid('set');
     const override: LootDropProjectOverride = {
       lootDropId: id,
-      cls: parsed.cls,
-      label: `🔧 ${parsed.label} (Mã ngoài)`,
+      cls: resolved.cls,
+      label: `🔧 ${resolved.label} (Mã ngoài)`,
       color: 'Orange',
       mode: dinoMode,
       minSets: 1,
@@ -210,7 +228,7 @@ export const LootDropsEditor: React.FC<Props> = ({ project, dataset, onChange })
       itemSets: [
         {
           id: setId,
-          label: `${parsed.label} Loot Set`,
+          label: `${resolved.label} Loot Set`,
           minEntries: 1,
           maxEntries: 1,
           weight: 1,
@@ -1133,9 +1151,9 @@ export const LootDropsEditor: React.FC<Props> = ({ project, dataset, onChange })
                               onChange={(e) => setExtItemCode(e.target.value)}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
-                                  const p = parseExternalClass(extItemCode);
-                                  if (p) {
-                                    addEntryToSet(activeSet.id, p.cls);
+                                  const res = resolveExternalEngram(extItemCode, allEngrams);
+                                  if (res) {
+                                    addEntryToSet(activeSet.id, res.engram ? res.engram.id : res.cls);
                                     setExtItemCode('');
                                   }
                                 }
@@ -1143,9 +1161,9 @@ export const LootDropsEditor: React.FC<Props> = ({ project, dataset, onChange })
                             />
                             <button
                               onClick={() => {
-                                const p = parseExternalClass(extItemCode);
-                                if (p) {
-                                  addEntryToSet(activeSet.id, p.cls);
+                                const res = resolveExternalEngram(extItemCode, allEngrams);
+                                if (res) {
+                                  addEntryToSet(activeSet.id, res.engram ? res.engram.id : res.cls);
                                   setExtItemCode('');
                                 }
                               }}

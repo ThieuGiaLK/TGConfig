@@ -1,4 +1,5 @@
 import React from 'react';
+import { CreatureDef, EngramDef, LootDropDef } from '../types/beacon';
 
 interface SourceBadgeProps {
   isOfficial?: boolean;
@@ -97,6 +98,94 @@ export function parseExternalClass(raw: string, customLabel?: string): { cls: st
     cls,
     label: (customLabel && customLabel.trim()) || autoLabel || cls,
   };
+}
+
+export function resolveExternalEngram(
+  raw: string,
+  engrams: EngramDef[],
+  customLabel?: string
+): { found: boolean; engram?: EngramDef; cls: string; label: string; isOfficial?: boolean; pack?: string | null } | null {
+  const parsed = parseExternalClass(raw, customLabel);
+  if (!parsed) return null;
+  const clsLower = parsed.cls.toLowerCase();
+  const rawLower = raw.trim().toLowerCase();
+  const match = engrams.find(
+    (e) =>
+      e.cls.toLowerCase() === clsLower ||
+      (e.entry && e.entry.toLowerCase() === clsLower) ||
+      (e.gfi && e.gfi.toLowerCase() === rawLower)
+  );
+  if (match) {
+    return {
+      found: true,
+      engram: match,
+      cls: match.cls,
+      label: match.label,
+      isOfficial: match.isOfficial,
+      pack: match.pack,
+    };
+  }
+  return { found: false, cls: parsed.cls, label: `${parsed.label} (Mã ngoài)` };
+}
+
+export function resolveExternalCreature(
+  raw: string,
+  creatures: CreatureDef[],
+  customLabel?: string
+): { found: boolean; creature?: CreatureDef; cls: string; label: string; isOfficial?: boolean; pack?: string | null } | null {
+  const parsed = parseExternalClass(raw, customLabel);
+  if (!parsed) return null;
+  const clsLower = parsed.cls.toLowerCase();
+  const rawLower = raw.trim().toLowerCase();
+  const match = creatures.find(
+    (c) => c.cls.toLowerCase() === clsLower || (c.tag && c.tag.toLowerCase() === rawLower)
+  );
+  if (match) {
+    return {
+      found: true,
+      creature: match,
+      cls: match.cls,
+      label: match.label,
+      isOfficial: match.isOfficial,
+      pack: match.pack,
+    };
+  }
+  return { found: false, cls: parsed.cls, label: `${parsed.label} (Mã ngoài)` };
+}
+
+export function resolveExternalDrop(
+  raw: string,
+  allDrops: LootDropDef[],
+  allCreatures: CreatureDef[],
+  customLabel?: string
+): {
+  foundDrop?: LootDropDef;
+  foundCreature?: CreatureDef;
+  cls: string;
+  label: string;
+} | null {
+  const parsed = parseExternalClass(raw, customLabel);
+  if (!parsed) return null;
+  const clsLower = parsed.cls.toLowerCase();
+
+  const dropMatch = allDrops.find((d) => d.cls.toLowerCase() === clsLower);
+  if (dropMatch) {
+    return { foundDrop: dropMatch, cls: dropMatch.cls, label: dropMatch.label };
+  }
+
+  const crMatch = allCreatures.find((c) => {
+    if (c.cls.toLowerCase() === clsLower) return true;
+    const baseToken = c.cls
+      .replace(/_Character_BP(_C)?$/i, '')
+      .replace(/_BP(_C)?$/i, '')
+      .replace(/_C$/i, '');
+    return clsLower === `dinodropinventorycomponent_${baseToken.toLowerCase()}_c`;
+  });
+  if (crMatch) {
+    return { foundCreature: crMatch, cls: parsed.cls, label: crMatch.label };
+  }
+
+  return { cls: parsed.cls, label: parsed.label };
 }
 
 export const SourceFilterSelect: React.FC<SourceFilterSelectProps> = ({

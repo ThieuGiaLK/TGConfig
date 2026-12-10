@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BeaconDataset, BeaconProject, StatArray } from '../../types/beacon';
 import { STAT_NAMES } from '../../engine/defaults';
 import { Sun, Moon, Heart, Shield, Sparkles, Trash2, Search, Wand2 } from 'lucide-react';
-import { SourceBadge, getSourceText, parseExternalClass } from '../SourceBadge';
+import { SourceBadge, getSourceText, resolveExternalCreature } from '../SourceBadge';
 
 interface Props {
   project: BeaconProject;
@@ -593,32 +593,44 @@ export const DinoAdjustmentsEditor: React.FC<Props> = ({ project, dataset, onCha
         </div>
         {search.trim() && (
           <div className="max-h-44 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
-            <button
-              onClick={() => {
-                const parsed = parseExternalClass(search);
-                if (parsed && !project.dinoAdjustments.some((d) => d.creatureCls === parsed.cls)) {
-                  onChange((p) => ({
-                    ...p,
-                    dinoAdjustments: [
-                      ...p.dinoAdjustments,
-                      {
-                        creatureCls: parsed.cls,
-                        creatureLabel: `${parsed.label} (Mã ngoài)`,
-                        wildDamage: 1,
-                        wildResistance: 1,
-                        tamedDamage: 1,
-                        tamedResistance: 1,
-                        preventTame: false,
-                      },
-                    ],
-                  }));
-                }
-                setSearch('');
-              }}
-              className="w-full text-left px-2.5 py-1.5 rounded text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 cursor-pointer border border-amber-500/25 mb-1"
-            >
-              + Thêm trực tiếp mã thú ngoài: {parseExternalClass(search)?.cls}
-            </button>
+            {(() => {
+              const res = resolveExternalCreature(search, creatures);
+              if (!res) return null;
+              return (
+                <button
+                  onClick={() => {
+                    if (!project.dinoAdjustments.some((d) => d.creatureCls === res.cls)) {
+                      onChange((p) => ({
+                        ...p,
+                        dinoAdjustments: [
+                          ...p.dinoAdjustments,
+                          {
+                            creatureCls: res.cls,
+                            creatureLabel: res.label,
+                            wildDamage: 1,
+                            wildResistance: 1,
+                            tamedDamage: 1,
+                            tamedResistance: 1,
+                            preventTame: false,
+                          },
+                        ],
+                      }));
+                    }
+                    setSearch('');
+                  }}
+                  className={`w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center justify-between gap-2 cursor-pointer mb-1 ${
+                    res.found
+                      ? 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/25'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 truncate">
+                    <span>{res.found ? `✓ Có trong DB: ${res.label}` : `+ Thêm trực tiếp mã thú ngoài: ${res.cls}`}</span>
+                    {res.found && <SourceBadge isOfficial={res.isOfficial} pack={res.pack} />}
+                  </span>
+                </button>
+              );
+            })()}
             {filtered.map((c) => (
               <button
                 key={c.id}
