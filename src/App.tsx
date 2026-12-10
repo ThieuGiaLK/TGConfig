@@ -199,12 +199,21 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'export', label: 'Export / Import', icon: FileOutput },
 ];
 
+const VISIBLE_GAMES: GameId[] = ['Ark'];
+
 export default function App() {
   const [projects, setProjects] = useState<BeaconProject[]>(() => {
     const saved = loadSavedProjects();
-    return saved.length > 0 ? saved : [createDefaultProject('ArkSA')];
+    const hasVisible = saved.some((p) => VISIBLE_GAMES.includes(p.gameId));
+    return hasVisible ? saved : [createDefaultProject('Ark'), ...saved];
   });
-  const [activeProjectId, setActiveProjectId] = useState<string>(() => projects[0].id);
+  const visibleProjects = useMemo(
+    () => projects.filter((p) => VISIBLE_GAMES.includes(p.gameId)),
+    [projects]
+  );
+  const [activeProjectId, setActiveProjectId] = useState<string>(
+    () => projects.find((p) => VISIBLE_GAMES.includes(p.gameId))?.id || projects[0].id
+  );
   const [activeSection, setActiveSection] = useState<EditorSectionId>('project');
   const [baseDataset, setBaseDataset] = useState<BeaconDataset | null>(null);
   const [loadedMods, setLoadedMods] = useState<ModPackData[]>([]);
@@ -212,11 +221,11 @@ export default function App() {
   const [dataError, setDataError] = useState<string | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
   const [newProjName, setNewProjName] = useState('');
-  const [newProjGame, setNewProjGame] = useState<GameId>('ArkSA');
+  const [newProjGame, setNewProjGame] = useState<GameId>('Ark');
 
   const activeProject = useMemo(
-    () => projects.find((p) => p.id === activeProjectId) || projects[0],
-    [projects, activeProjectId]
+    () => visibleProjects.find((p) => p.id === activeProjectId) || visibleProjects[0] || projects[0],
+    [visibleProjects, projects, activeProjectId]
   );
 
   // Persist to localStorage automatically
@@ -300,10 +309,11 @@ export default function App() {
   };
 
   const deleteCurrentProject = () => {
-    if (projects.length <= 1) return;
+    if (visibleProjects.length <= 1) return;
     const remaining = projects.filter((p) => p.id !== activeProject.id);
+    const nextVisible = remaining.find((p) => VISIBLE_GAMES.includes(p.gameId));
     setProjects(remaining);
-    setActiveProjectId(remaining[0].id);
+    if (nextVisible) setActiveProjectId(nextVisible.id);
   };
 
   const gameMeta = GAME_META[activeProject.gameId];
@@ -331,7 +341,7 @@ export default function App() {
               value={activeProject.id}
               onChange={(e) => setActiveProjectId(e.target.value)}
             >
-              {projects.map((p) => (
+              {visibleProjects.map((p) => (
                 <option key={p.id} value={p.id}>
                   [{GAME_META[p.gameId].badge}] {p.name}
                 </option>
@@ -345,7 +355,7 @@ export default function App() {
               <Plus className="w-3.5 h-3.5" />
               <span className="hidden md:inline">New</span>
             </button>
-            {projects.length > 1 && (
+            {visibleProjects.length > 1 && (
               <button
                 onClick={deleteCurrentProject}
                 className="p-1.5 rounded text-slate-500 hover:text-red-400 hover:bg-red-500/10 cursor-pointer"
@@ -518,8 +528,8 @@ export default function App() {
             <div className="space-y-3">
               <div>
                 <label className="block text-xs text-slate-400 mb-1.5">Select Game</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['ArkSA', 'Ark', 'Palworld', '7DaysToDie'] as GameId[]).map((gid) => {
+                <div className="grid grid-cols-1 gap-2">
+                  {VISIBLE_GAMES.map((gid) => {
                     const m = GAME_META[gid];
                     const selected = newProjGame === gid;
                     return (
