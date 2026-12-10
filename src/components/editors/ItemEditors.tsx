@@ -6,6 +6,7 @@ import {
   SourceFilterSelect,
   collectModNames,
   matchesSourceFilter,
+  parseExternalClass,
 } from '../SourceBadge';
 
 interface Props {
@@ -21,6 +22,7 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
   const [filterMode, setFilterMode] = useState<'all' | 'modified'>('all');
   const [resSearch, setResSearch] = useState('');
   const [resSourceFilter, setResSourceFilter] = useState<string>('all');
+  const [extCraftItem, setExtCraftItem] = useState('');
   const [selectedCls, setSelectedCls] = useState<string | null>(project.craftingCosts[0]?.itemCls || null);
 
   const engrams = dataset?.engrams || [];
@@ -76,6 +78,22 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
     setSelectedCls(eng.cls);
   };
 
+  const addExternalCraftItem = () => {
+    const parsed = parseExternalClass(extCraftItem);
+    if (!parsed) return;
+    if (!overrideMap.has(parsed.cls)) {
+      onChange((p) => ({
+        ...p,
+        craftingCosts: [
+          ...p.craftingCosts,
+          { itemCls: parsed.cls, itemLabel: `${parsed.label} (Mã ngoài)`, ingredients: [] },
+        ],
+      }));
+    }
+    setSelectedCls(parsed.cls);
+    setExtCraftItem('');
+  };
+
   const removeOverride = (itemCls: string) => {
     onChange((p) => ({
       ...p,
@@ -121,6 +139,21 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
             Đã chỉnh ({project.craftingCosts.length})
           </button>
         </div>
+      </div>
+
+      {/* Add External Item Code for Crafting */}
+      <div className="flex gap-2">
+        <input
+          type="text"
+          className="beacon-input flex-1 text-xs font-mono"
+          placeholder="Mod chưa có trong kho? Dán ClassString / Blueprint vật phẩm cần chỉnh công thức (VD: PrimalItem_CustomSword_C)..."
+          value={extCraftItem}
+          onChange={(e) => setExtCraftItem(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && addExternalCraftItem()}
+        />
+        <button onClick={addExternalCraftItem} className="beacon-btn beacon-btn-secondary text-xs text-amber-300 shrink-0">
+          <Plus className="w-3.5 h-3.5" /> Thêm Mã Ngoài
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -245,7 +278,37 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
               </div>
 
               {resSearch.trim() && (
-                <div className="max-h-36 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
+                <div className="max-h-40 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
+                  <button
+                    onClick={() => {
+                      const parsed = parseExternalClass(resSearch);
+                      if (parsed) {
+                        onChange((p) => ({
+                          ...p,
+                          craftingCosts: p.craftingCosts.map((c) =>
+                            c.itemCls === active.itemCls
+                              ? {
+                                  ...c,
+                                  ingredients: [
+                                    ...c.ingredients,
+                                    {
+                                      resourceCls: parsed.cls,
+                                      resourceLabel: `${parsed.label} (Mã ngoài)`,
+                                      quantity: 10,
+                                      exact: false,
+                                    },
+                                  ],
+                                }
+                              : c
+                          ),
+                        }));
+                        setResSearch('');
+                      }
+                    }}
+                    className="w-full text-left px-2 py-1.5 rounded text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 cursor-pointer border border-amber-500/25 mb-1"
+                  >
+                    + Dùng trực tiếp mã nguyên liệu ngoài: {parseExternalClass(resSearch)?.cls}
+                  </button>
                   {filteredRes.map((r) => (
                     <button
                       key={r.id}
@@ -412,8 +475,26 @@ export const HarvestRatesEditor: React.FC<Props> = ({ project, dataset, onChange
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        {filtered.length > 0 && (
-          <div className="max-h-40 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1">
+        {search.trim() && (
+          <div className="max-h-44 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
+            <button
+              onClick={() => {
+                const parsed = parseExternalClass(search);
+                if (parsed && !project.harvestRates.some((h) => h.itemCls === parsed.cls)) {
+                  onChange((p) => ({
+                    ...p,
+                    harvestRates: [
+                      ...p.harvestRates,
+                      { itemCls: parsed.cls, itemLabel: `${parsed.label} (Mã ngoài)`, multiplier: 2.0 },
+                    ],
+                  }));
+                }
+                setSearch('');
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 cursor-pointer border border-amber-500/25 mb-1"
+            >
+              + Thêm trực tiếp mã ngoài: {parseExternalClass(search)?.cls}
+            </button>
             {filtered.map((e) => (
               <button
                 key={e.id}
@@ -526,8 +607,31 @@ export const StackSizesEditor: React.FC<Props> = ({ project, dataset, onChange }
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        {filtered.length > 0 && (
-          <div className="max-h-40 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1">
+        {search.trim() && (
+          <div className="max-h-44 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
+            <button
+              onClick={() => {
+                const parsed = parseExternalClass(search);
+                if (parsed && !project.stackSizes.some((s) => s.itemCls === parsed.cls)) {
+                  onChange((p) => ({
+                    ...p,
+                    stackSizes: [
+                      ...p.stackSizes,
+                      {
+                        itemCls: parsed.cls,
+                        itemLabel: `${parsed.label} (Mã ngoài)`,
+                        maxQuantity: 1000,
+                        ignoreMultiplier: true,
+                      },
+                    ],
+                  }));
+                }
+                setSearch('');
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 cursor-pointer border border-amber-500/25 mb-1"
+            >
+              + Thêm trực tiếp mã ngoài: {parseExternalClass(search)?.cls}
+            </button>
             {filtered.map((e) => (
               <button
                 key={e.id}
@@ -655,8 +759,26 @@ export const SpoilTimersEditor: React.FC<Props> = ({ project, dataset, onChange 
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        {filtered.length > 0 && (
-          <div className="max-h-40 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1">
+        {search.trim() && (
+          <div className="max-h-44 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
+            <button
+              onClick={() => {
+                const parsed = parseExternalClass(search);
+                if (parsed && !project.spoilTimers.some((s) => s.itemCls === parsed.cls)) {
+                  onChange((p) => ({
+                    ...p,
+                    spoilTimers: [
+                      ...p.spoilTimers,
+                      { itemCls: parsed.cls, itemLabel: `${parsed.label} (Mã ngoài)`, multiplier: 5.0 },
+                    ],
+                  }));
+                }
+                setSearch('');
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 cursor-pointer border border-amber-500/25 mb-1"
+            >
+              + Thêm trực tiếp mã ngoài: {parseExternalClass(search)?.cls}
+            </button>
             {filtered.map((e) => (
               <button
                 key={e.id}

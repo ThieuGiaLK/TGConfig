@@ -14,6 +14,7 @@ import {
   SourceFilterSelect,
   collectModNames,
   matchesSourceFilter,
+  parseExternalClass,
 } from '../SourceBadge';
 import {
   Plus,
@@ -89,6 +90,9 @@ export const LootDropsEditor: React.FC<Props> = ({ project, dataset, onChange })
   const [dinoSearch, setDinoSearch] = useState('');
   const [dinoSourceFilter, setDinoSourceFilter] = useState<string>('all');
   const [dinoMode, setDinoMode] = useState<'append' | 'replace'>('append');
+  const [extDropCode, setExtDropCode] = useState('');
+  const [extDropLabel, setExtDropLabel] = useState('');
+  const [extItemCode, setExtItemCode] = useState('');
 
   // Bulk Mod Dino Apply state
   const [bulkModFilter, setBulkModFilter] = useState<string>('');
@@ -185,6 +189,42 @@ export const LootDropsEditor: React.FC<Props> = ({ project, dataset, onChange })
     setSelectedSetId(itemSets[0]?.id || null);
     setAddPanel('none');
     setSimResult(null);
+  };
+
+  const addExternalDrop = () => {
+    const parsed = parseExternalClass(extDropCode, extDropLabel);
+    if (!parsed) return;
+    const id = `ext_drop_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const setId = uid('set');
+    const override: LootDropProjectOverride = {
+      lootDropId: id,
+      cls: parsed.cls,
+      label: `🔧 ${parsed.label} (Mã ngoài)`,
+      color: 'Orange',
+      mode: dinoMode,
+      minSets: 1,
+      maxSets: 1,
+      preventDuplicates: true,
+      multMin: 1,
+      multMax: 1,
+      itemSets: [
+        {
+          id: setId,
+          label: `${parsed.label} Loot Set`,
+          minEntries: 1,
+          maxEntries: 1,
+          weight: 1,
+          preventDuplicates: true,
+          entries: [],
+        },
+      ],
+    };
+    onChange((p) => ({ ...p, lootDrops: [...p.lootDrops, override] }));
+    setSelectedDropId(id);
+    setSelectedSetId(setId);
+    setExtDropCode('');
+    setExtDropLabel('');
+    setAddPanel('none');
   };
 
   const addDinoDrop = (creature: CreatureDef, copyTemplateFromActive: boolean) => {
@@ -491,6 +531,35 @@ export const LootDropsEditor: React.FC<Props> = ({ project, dataset, onChange })
               Đóng
             </button>
           </div>
+          {/* External Custom Drop Code Input */}
+          <div className="p-3 rounded-lg bg-[#12151c] border border-amber-500/35 space-y-2">
+            <div className="text-[11px] font-semibold text-amber-300">
+              Nhập mã Drop / ClassString bên ngoài (khi Mod chưa có trong kho data)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input
+                type="text"
+                className="beacon-input text-xs sm:col-span-3"
+                placeholder="Tên gợi nhớ (tùy chọn)"
+                value={extDropLabel}
+                onChange={(e) => setExtDropLabel(e.target.value)}
+              />
+              <input
+                type="text"
+                className="beacon-input text-xs font-mono sm:col-span-6"
+                placeholder="Dán DinoDropInventoryComponent_..._C hoặc SupplyCrate_..._C hoặc Blueprint'...'..."
+                value={extDropCode}
+                onChange={(e) => setExtDropCode(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addExternalDrop()}
+              />
+              <button
+                onClick={addExternalDrop}
+                className="beacon-btn beacon-btn-primary text-xs justify-center sm:col-span-3"
+              >
+                <Plus className="w-3.5 h-3.5" /> Thêm Mã Ngoài
+              </button>
+            </div>
+          </div>
           <div className="flex flex-wrap gap-2">
             <div className="relative flex-1 min-w-[200px]">
               <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -559,6 +628,35 @@ export const LootDropsEditor: React.FC<Props> = ({ project, dataset, onChange })
             <button className="text-xs text-slate-400 hover:text-white cursor-pointer" onClick={() => setAddPanel('none')}>
               Đóng
             </button>
+          </div>
+          {/* External Custom Drop Code Input */}
+          <div className="p-3 rounded-lg bg-[#12151c] border border-amber-500/35 space-y-2">
+            <div className="text-[11px] font-semibold text-amber-300">
+              Nhập mã Drop / ClassString bên ngoài (khi Mod chưa có trong kho data)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input
+                type="text"
+                className="beacon-input text-xs sm:col-span-3"
+                placeholder="Tên gợi nhớ (tùy chọn)"
+                value={extDropLabel}
+                onChange={(e) => setExtDropLabel(e.target.value)}
+              />
+              <input
+                type="text"
+                className="beacon-input text-xs font-mono sm:col-span-6"
+                placeholder="Dán DinoDropInventoryComponent_..._C hoặc SupplyCrate_..._C hoặc Blueprint'...'..."
+                value={extDropCode}
+                onChange={(e) => setExtDropCode(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addExternalDrop()}
+              />
+              <button
+                onClick={addExternalDrop}
+                className="beacon-btn beacon-btn-primary text-xs justify-center sm:col-span-3"
+              >
+                <Plus className="w-3.5 h-3.5" /> Thêm Mã Ngoài
+              </button>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <div className="relative flex-1 min-w-[200px]">
@@ -1025,6 +1123,36 @@ export const LootDropsEditor: React.FC<Props> = ({ project, dataset, onChange })
                               modNames={engramModNames}
                               className="w-40"
                             />
+                          </div>
+                          <div className="flex gap-2 pt-1 border-t border-[#242a38]">
+                            <input
+                              type="text"
+                              className="beacon-input flex-1 text-xs font-mono"
+                              placeholder="Hoặc dán mã vật phẩm bên ngoài (PrimalItem_..._C hoặc Blueprint'...')..."
+                              value={extItemCode}
+                              onChange={(e) => setExtItemCode(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  const p = parseExternalClass(extItemCode);
+                                  if (p) {
+                                    addEntryToSet(activeSet.id, p.cls);
+                                    setExtItemCode('');
+                                  }
+                                }
+                              }}
+                            />
+                            <button
+                              onClick={() => {
+                                const p = parseExternalClass(extItemCode);
+                                if (p) {
+                                  addEntryToSet(activeSet.id, p.cls);
+                                  setExtItemCode('');
+                                }
+                              }}
+                              className="beacon-btn beacon-btn-secondary text-xs shrink-0 text-amber-300"
+                            >
+                              + Thêm Mã Ngoài
+                            </button>
                           </div>
                           <div className="max-h-40 overflow-y-auto space-y-1">
                             {filteredEngrams.map((eng) => (

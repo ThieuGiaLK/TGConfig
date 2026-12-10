@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { BeaconDataset, BeaconProject, SpawnPointOverride, SpawnWeightOverride } from '../../types/beacon';
 import { Plus, Trash2, Search, Bug } from 'lucide-react';
-import { SourceBadge } from '../SourceBadge';
+import { SourceBadge, parseExternalClass } from '../SourceBadge';
 
 interface Props {
   project: BeaconProject;
@@ -205,12 +205,33 @@ export const CreatureSpawnsEditor: React.FC<Props> = ({ project, dataset, onChan
                   <input
                     type="text"
                     className="beacon-input w-full text-xs"
-                    placeholder={`Search ${allCreatures.length} creatures to add (e.g. Rex, Giga, Maewing, Griffins)...`}
+                    placeholder={`Tìm ${allCreatures.length} thú hoặc dán mã ClassString/Blueprint bên ngoài rồi bấm Enter...`}
                     value={crSearch}
                     onChange={(e) => setCrSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && crSearch.trim()) {
+                        const parsed = parseExternalClass(crSearch);
+                        if (parsed) {
+                          addCreatureToSpawnPoint(parsed.cls, `${parsed.label} (Mã ngoài)`);
+                          setCrSearch('');
+                        }
+                      }
+                    }}
                   />
                   {crSearch.trim() && (
-                    <div className="mt-1.5 max-h-36 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
+                    <div className="mt-1.5 max-h-40 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
+                      <button
+                        onClick={() => {
+                          const parsed = parseExternalClass(crSearch);
+                          if (parsed) {
+                            addCreatureToSpawnPoint(parsed.cls, `${parsed.label} (Mã ngoài)`);
+                            setCrSearch('');
+                          }
+                        }}
+                        className="w-full text-left px-2 py-1.5 rounded text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 flex items-center justify-between gap-2 cursor-pointer border border-amber-500/25 mb-1"
+                      >
+                        <span>+ Dùng trực tiếp mã ngoài: {parseExternalClass(crSearch)?.cls}</span>
+                      </button>
                       {filteredCreatures.map((c) => (
                         <button
                           key={c.id}

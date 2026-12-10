@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BeaconDataset, BeaconProject, StatArray } from '../../types/beacon';
 import { STAT_NAMES } from '../../engine/defaults';
 import { Sun, Moon, Heart, Shield, Sparkles, Trash2, Search, Wand2 } from 'lucide-react';
-import { SourceBadge, getSourceText } from '../SourceBadge';
+import { SourceBadge, getSourceText, parseExternalClass } from '../SourceBadge';
 
 interface Props {
   project: BeaconProject;
@@ -591,8 +591,34 @@ export const DinoAdjustmentsEditor: React.FC<Props> = ({ project, dataset, onCha
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        {filtered.length > 0 && (
-          <div className="max-h-40 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1">
+        {search.trim() && (
+          <div className="max-h-44 overflow-y-auto bg-[#12151c] border border-[#262c3b] rounded-lg p-1 space-y-0.5">
+            <button
+              onClick={() => {
+                const parsed = parseExternalClass(search);
+                if (parsed && !project.dinoAdjustments.some((d) => d.creatureCls === parsed.cls)) {
+                  onChange((p) => ({
+                    ...p,
+                    dinoAdjustments: [
+                      ...p.dinoAdjustments,
+                      {
+                        creatureCls: parsed.cls,
+                        creatureLabel: `${parsed.label} (Mã ngoài)`,
+                        wildDamage: 1,
+                        wildResistance: 1,
+                        tamedDamage: 1,
+                        tamedResistance: 1,
+                        preventTame: false,
+                      },
+                    ],
+                  }));
+                }
+                setSearch('');
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 cursor-pointer border border-amber-500/25 mb-1"
+            >
+              + Thêm trực tiếp mã thú ngoài: {parseExternalClass(search)?.cls}
+            </button>
             {filtered.map((c) => (
               <button
                 key={c.id}

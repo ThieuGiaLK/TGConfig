@@ -68,6 +68,37 @@ interface SourceFilterSelectProps {
   className?: string;
 }
 
+export function parseExternalClass(raw: string, customLabel?: string): { cls: string; label: string } | null {
+  const txt = raw.trim();
+  if (!txt) return null;
+  let cls = '';
+  const bpMatch = txt.match(/\.([A-Za-z0-9_]+)(?:['"\s]|$)/);
+  const summonMatch = txt.match(/(?:summon|gmsummon|giveitem)\s+["']?([A-Za-z0-9_]+)["']?/i);
+
+  if (bpMatch) {
+    cls = bpMatch[1];
+  } else if (summonMatch) {
+    cls = summonMatch[1];
+  } else {
+    cls = txt.replace(/^["']|["']$/g, '').split(/\s+/)[0];
+  }
+
+  if (!cls) return null;
+  if (!cls.endsWith('_C')) cls += '_C';
+
+  const autoLabel = cls
+    .replace(/^DinoDropInventoryComponent_/i, '')
+    .replace(/^PrimalItem(Resource|Armor|Weapon|Consumable|Structure|Skin|Ammo|Artifact|Trophy)?_/i, '')
+    .replace(/_Character_BP_C$|_BP_C$|_C$/i, '')
+    .replace(/_/g, ' ')
+    .trim();
+
+  return {
+    cls,
+    label: (customLabel && customLabel.trim()) || autoLabel || cls,
+  };
+}
+
 export const SourceFilterSelect: React.FC<SourceFilterSelectProps> = ({
   value,
   onChange,
