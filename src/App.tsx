@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BeaconDataset, BeaconProject, EditorSectionId, GameId, ModPackData } from './types/beacon';
+import { BeaconDataset, BeaconProject, CreatureDef, EditorSectionId, GameId, ModPackData } from './types/beacon';
 import { createDefaultProject, GAME_META, loadSavedProjects, saveProjects } from './engine/defaults';
 import { loadGameDataset, loadModPack, mergeDatasetWithMods } from './engine/dataLoader';
 import { ProjectSettingsEditor } from './components/editors/ProjectSettingsEditor';
 import { ModsEditor } from './components/editors/ModsEditor';
-import { DatabaseExplorer } from './components/editors/DatabaseExplorer';
+import { DinoWikiEditor } from './components/editors/DinoWikiEditor';
+import { ItemWikiEditor } from './components/editors/ItemWikiEditor';
 import { GeneralSettingsEditor } from './components/editors/GeneralSettingsEditor';
 import { LootDropsEditor } from './components/editors/LootDropsEditor';
 import { CreatureSpawnsEditor } from './components/editors/CreatureSpawnsEditor';
@@ -73,8 +74,14 @@ const NAV_ITEMS: NavItem[] = [
     badge: (p) => (p.enabledModIds?.length || 0) + (p.customMods?.filter((m) => m.enabled).length || 0) || null,
   },
   {
-    id: 'database',
-    label: 'Spawn Codes & Wiki',
+    id: 'dino-wiki',
+    label: 'Dino Wiki & Spawn',
+    icon: Bug,
+    arkOnly: true,
+  },
+  {
+    id: 'item-wiki',
+    label: 'Item Wiki & Spawn',
     icon: Terminal,
     arkOnly: true,
   },
@@ -316,6 +323,48 @@ export default function App() {
     if (nextVisible) setActiveProjectId(nextVisible.id);
   };
 
+  const handleQuickCreateDinoDrop = (creature: CreatureDef) => {
+    const baseToken = creature.cls
+      .replace(/_Character_BP(_C)?$/i, '')
+      .replace(/_BP(_C)?$/i, '')
+      .replace(/_C$/i, '');
+    const cls = `DinoDropInventoryComponent_${baseToken}_C`;
+    const id = `dino_${creature.id}`;
+    updateActiveProject((p) => {
+      if (p.lootDrops.some((d) => d.lootDropId === id || d.cls === cls)) return p;
+      return {
+        ...p,
+        lootDrops: [
+          ...p.lootDrops,
+          {
+            lootDropId: id,
+            cls,
+            label: `🦖 ${creature.label} (${creature.isOfficial === false ? `Mod: ${creature.pack}` : 'Vanilla'})`,
+            color: creature.isOfficial === false ? 'Orange' : 'Cyan',
+            mode: 'append',
+            minSets: 1,
+            maxSets: 1,
+            preventDuplicates: true,
+            multMin: 1,
+            multMax: 1,
+            itemSets: [
+              {
+                id: `set_${Date.now()}`,
+                label: `${creature.label} Bonus Loot`,
+                minEntries: 1,
+                maxEntries: 1,
+                weight: 1,
+                preventDuplicates: true,
+                entries: [],
+              },
+            ],
+          },
+        ],
+      };
+    });
+    setActiveSection('loot');
+  };
+
   const gameMeta = GAME_META[activeProject.gameId];
 
   return (
@@ -440,8 +489,11 @@ export default function App() {
               {activeSection === 'mods' && (
                 <ModsEditor project={activeProject} dataset={dataset} onChange={updateActiveProject} />
               )}
-              {activeSection === 'database' && (
-                <DatabaseExplorer project={activeProject} dataset={dataset} />
+              {activeSection === 'dino-wiki' && (
+                <DinoWikiEditor dataset={dataset} onQuickCreateDinoDrop={handleQuickCreateDinoDrop} />
+              )}
+              {activeSection === 'item-wiki' && (
+                <ItemWikiEditor dataset={dataset} />
               )}
               {activeSection === 'general' && (
                 <GeneralSettingsEditor project={activeProject} dataset={dataset} onChange={updateActiveProject} />

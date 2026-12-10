@@ -374,7 +374,8 @@ export interface BeaconProject {
 export type EditorSectionId =
   | 'project'
   | 'mods'
-  | 'database'
+  | 'dino-wiki'
+  | 'item-wiki'
   | 'general'
   | 'loot'
   | 'spawns'
