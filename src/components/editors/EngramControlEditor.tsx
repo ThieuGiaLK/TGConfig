@@ -20,21 +20,39 @@ export const EngramControlEditor: React.FC<Props> = ({ project, dataset, onChang
   const [sourceFilter, setSourceFilter] = useState<string>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const engrams = useMemo(
-    () => (dataset?.engrams || []).filter((e) => Boolean(e.entry)),
-    [dataset]
-  );
+  const engrams = useMemo(() => {
+    const base = (dataset?.engrams || []).filter((e) => Boolean(e.entry));
+    const seen = new Set(base.map((e) => e.entry!.toLowerCase()));
+    const extras: EngramDef[] = [];
+    for (const ov of project.engrams) {
+      if (!seen.has(ov.entryString.toLowerCase())) {
+        seen.add(ov.entryString.toLowerCase());
+        extras.push({
+          id: `ext_en_${ov.entryString}`,
+          label: ov.label,
+          cls: ov.entryString,
+          entry: ov.entryString,
+          lvl: ov.levelRequirement ?? 1,
+          pts: ov.pointsCost ?? 0,
+          stack: 1,
+          pack: 'Mã ngoài / Import',
+          isOfficial: false,
+        });
+      }
+    }
+    return [...extras, ...base];
+  }, [dataset, project.engrams]);
   const modNames = useMemo(() => collectModNames(engrams), [engrams]);
 
   const overrideMap = useMemo(
-    () => new Map(project.engrams.map((e) => [e.entryString, e])),
+    () => new Map(project.engrams.map((e) => [e.entryString.toLowerCase(), e])),
     [project.engrams]
   );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return engrams.filter((e) => {
-      if (filterMode === 'modified' && !overrideMap.has(e.entry!)) return false;
+      if (filterMode === 'modified' && !overrideMap.has(e.entry!.toLowerCase())) return false;
       if (!matchesSourceFilter(e, sourceFilter)) return false;
       if (!q) return true;
       return (
@@ -144,7 +162,7 @@ export const EngramControlEditor: React.FC<Props> = ({ project, dataset, onChang
             </thead>
             <tbody className="divide-y divide-[#222836]">
               {filtered.slice(0, 120).map((eng) => {
-                const ov = overrideMap.get(eng.entry!);
+                const ov = overrideMap.get(eng.entry!.toLowerCase());
                 return (
                   <tr key={eng.id} className={ov ? 'bg-violet-500/[0.05]' : 'hover:bg-[#1c202b]'}>
                     <td className="py-2.5 px-3">

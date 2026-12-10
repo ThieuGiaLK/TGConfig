@@ -25,10 +25,28 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
   const [extCraftItem, setExtCraftItem] = useState('');
   const [selectedCls, setSelectedCls] = useState<string | null>(project.craftingCosts[0]?.itemCls || null);
 
-  const engrams = dataset?.engrams || [];
+  const engrams = useMemo(() => {
+    const base = dataset?.engrams || [];
+    const seen = new Set(base.map((e) => e.cls.toLowerCase()));
+    const extras: EngramDef[] = [];
+    for (const cc of project.craftingCosts) {
+      if (!seen.has(cc.itemCls.toLowerCase())) {
+        seen.add(cc.itemCls.toLowerCase());
+        extras.push({
+          id: `ext_cc_${cc.itemCls}`,
+          label: cc.itemLabel,
+          cls: cc.itemCls,
+          stack: 1,
+          pack: 'Mã ngoài / Import',
+          isOfficial: false,
+        });
+      }
+    }
+    return [...extras, ...base];
+  }, [dataset, project.craftingCosts]);
   const engramById = useMemo(() => new Map(engrams.map((e) => [e.id, e])), [engrams]);
   const overrideMap = useMemo(
-    () => new Map(project.craftingCosts.map((c) => [c.itemCls, c])),
+    () => new Map(project.craftingCosts.map((c) => [c.itemCls.toLowerCase(), c])),
     [project.craftingCosts]
   );
   const modNames = useMemo(() => collectModNames(engrams), [engrams]);
@@ -36,7 +54,7 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
   const filteredItems = useMemo(() => {
     const q = itemSearch.trim().toLowerCase();
     return engrams.filter((e) => {
-      if (filterMode === 'modified' && !overrideMap.has(e.cls)) return false;
+      if (filterMode === 'modified' && !overrideMap.has(e.cls.toLowerCase())) return false;
       if (!matchesSourceFilter(e, sourceFilter)) return false;
       if (!q) return true;
       return (
@@ -58,8 +76,9 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
   const active = project.craftingCosts.find((c) => c.itemCls === selectedCls) || null;
 
   const selectOrCreateOverride = (eng: EngramDef) => {
-    if (overrideMap.has(eng.cls)) {
-      setSelectedCls(eng.cls);
+    const existing = overrideMap.get(eng.cls.toLowerCase());
+    if (existing) {
+      setSelectedCls(existing.itemCls);
       return;
     }
     const ingredients = (eng.recipe || []).map((r) => {
@@ -86,7 +105,8 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
       setExtCraftItem('');
       return;
     }
-    if (!overrideMap.has(res.cls)) {
+    const existing = overrideMap.get(res.cls.toLowerCase());
+    if (!existing) {
       onChange((p) => ({
         ...p,
         craftingCosts: [
@@ -94,8 +114,10 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
           { itemCls: res.cls, itemLabel: res.label, ingredients: [] },
         ],
       }));
+      setSelectedCls(res.cls);
+    } else {
+      setSelectedCls(existing.itemCls);
     }
-    setSelectedCls(res.cls);
     setExtCraftItem('');
   };
 
@@ -175,8 +197,8 @@ export const CraftingCostsEditor: React.FC<Props> = ({ project, dataset, onChang
               </thead>
               <tbody className="divide-y divide-[#222836]">
                 {filteredItems.slice(0, 120).map((eng) => {
-                  const ov = overrideMap.get(eng.cls);
-                  const isSel = selectedCls === eng.cls;
+                  const ov = overrideMap.get(eng.cls.toLowerCase());
+                  const isSel = selectedCls?.toLowerCase() === eng.cls.toLowerCase();
                   return (
                     <tr
                       key={eng.id}
