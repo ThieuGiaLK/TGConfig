@@ -314,7 +314,7 @@ export default function App() {
       <header className="h-13 shrink-0 bg-[#161922] border-b border-[#262c3b] px-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
-            <img src="./icons/IconApp@2x.png" alt="MayChuGameTG" className="w-7 h-7 rounded-md" />
+            <img src="./tg-logo.svg" alt="MayChuGameTG" className="w-7 h-7 rounded-md" />
             <div className="leading-tight">
               <div className="text-sm font-bold tracking-tight text-white">MayChuGameTG</div>
               <div className="text-[10px] text-slate-400">Server Configuration Studio</div>
@@ -495,6 +495,14 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* Footer */}
+      <footer className="h-8 shrink-0 bg-[#141720] border-t border-[#242a38] px-4 flex items-center justify-between text-[11px] text-slate-400">
+        <span>
+          Phát triển bởi <strong className="text-violet-300 font-semibold">TG Server</strong> — Dựa theo cấu trúc của Beacon
+        </span>
+        <span className="hidden sm:inline text-slate-500">MayChuGameTG</span>
+      </footer>
 
       {/* New Project Modal */}
       {showNewModal && (

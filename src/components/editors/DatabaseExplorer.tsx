@@ -122,7 +122,7 @@ export const DatabaseExplorer: React.FC<Props> = ({ project, dataset }) => {
             <Terminal className="w-5 h-5 text-cyan-400" /> Kho Dữ Liệu & Spawn Codes
           </h2>
           <p className="text-sm text-slate-400">
-            Tra cứu nhanh lệnh Spawn Thú / Đồ (GFI, Summon, GMSummon), Bảng Màu Dino & Gene Traits từ dữ liệu usebeacon.app.
+            Tra cứu nhanh lệnh Spawn Thú / Đồ (GFI, Summon, GMSummon), Bảng Màu Dino & Gene Traits.
           </p>
         </div>
 

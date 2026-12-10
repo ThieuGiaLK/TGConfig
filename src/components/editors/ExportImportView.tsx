@@ -49,9 +49,9 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
     }
   };
 
-  const exportBeaconJson = () => {
-    const safeName = project.name.replace(/[^a-z0-9-_]+/gi, '_') || 'beacon_project';
-    downloadBlob(`${safeName}.beacon.json`, JSON.stringify(project, null, 2));
+  const exportProjectJson = () => {
+    const safeName = project.name.replace(/[^a-z0-9-_]+/gi, '_') || 'tgconfig_project';
+    downloadBlob(`${safeName}.tgconfig.json`, JSON.stringify(project, null, 2));
   };
 
   const handleImportContent = (filename: string, text: string) => {
@@ -60,7 +60,7 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
         const parsed = JSON.parse(text);
         if (parsed && parsed.gameId && parsed.name) {
           onReplaceProject({ ...parsed, id: project.id, updatedAt: Date.now() });
-          setImportStatus(`Imported Beacon project "${parsed.name}" successfully.`);
+          setImportStatus(`Đã nhập dự án "${parsed.name}" thành công.`);
           return;
         }
       } catch {
@@ -95,9 +95,9 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={exportBeaconJson} className="beacon-btn beacon-btn-secondary">
+          <button onClick={exportProjectJson} className="beacon-btn beacon-btn-secondary">
             <FolderDown className="w-4 h-4 text-cyan-400" />
-            Save .beacon.json
+            Lưu .tgconfig.json
           </button>
           <button onClick={downloadAll} className="beacon-btn beacon-btn-primary">
             <Download className="w-4 h-4" />
@@ -175,10 +175,10 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Upload className="w-4 h-4 text-emerald-400" /> Import Existing Config or .beacon.json
+              <Upload className="w-4 h-4 text-emerald-400" /> Nhập file Config hoặc .tgconfig.json
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Upload a Game.ini, GameUserSettings.ini, PalWorldSettings.ini, serverconfig.xml, or .beacon.json file.
+              Tải lên Game.ini, GameUserSettings.ini, PalWorldSettings.ini, serverconfig.xml hoặc file dự án .tgconfig.json.
             </p>
           </div>
           <div>
@@ -210,14 +210,14 @@ export const ExportImportView: React.FC<Props> = ({ project, dataset, onReplaceP
             <option value="Game.ini">Game.ini</option>
             <option value="PalWorldSettings.ini">PalWorldSettings.ini</option>
             <option value="serverconfig.xml">serverconfig.xml</option>
-            <option value="project.beacon.json">.beacon.json</option>
+            <option value="project.tgconfig.json">.tgconfig.json</option>
           </select>
         </div>
 
         <textarea
           rows={5}
           className="beacon-input w-full font-mono text-xs"
-          placeholder="Paste INI / XML / Beacon JSON here..."
+          placeholder="Dán nội dung INI / XML / JSON dự án vào đây..."
           value={importText}
           onChange={(e) => setImportText(e.target.value)}
         />

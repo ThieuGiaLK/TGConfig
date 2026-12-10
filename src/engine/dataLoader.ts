@@ -33,7 +33,7 @@ export async function loadGameDataset(gameId: GameId): Promise<BeaconDataset> {
 
   const res = await fetch(GAME_META[gameId].dataFile);
   if (!res.ok) {
-    throw new Error(`Failed to load Beacon dataset for ${gameId} (${res.status})`);
+    throw new Error(`Failed to load game dataset for ${gameId} (${res.status})`);
   }
   const data: BeaconDataset = await res.json();
 

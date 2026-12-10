@@ -1,4 +1,4 @@
-name: Deploy Beacon Web to GitHub Pages
+name: Deploy MayChuGameTG to GitHub Pages
 
 on:
   push:

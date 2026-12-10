@@ -286,7 +286,7 @@ export const ModsEditor: React.FC<Props> = ({ project, dataset, onChange }) => {
             <Puzzle className="w-5 h-5 text-amber-400" /> Mods & Kho Dữ Liệu
           </h2>
           <p className="text-sm text-slate-400">
-            Bật sẵn mod từ kho dữ liệu Beacon (usebeacon.app) hoặc tự thêm Thú & Đồ của bất kỳ mod nào.
+            Bật sẵn mod từ kho dữ liệu tích hợp hoặc tự thêm Thú & Đồ của bất kỳ mod nào.
           </p>
         </div>
 

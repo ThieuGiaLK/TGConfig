@@ -1,6 +1,8 @@
 # MayChuGameTG — Game Server Configuration Studio
 
-Ứng dụng web cấu hình server game (ARK: Survival Ascended, ARK: Survival Evolved, Palworld, 7 Days to Die) chạy 100% client-side trên **GitHub Pages**, tích hợp sẵn kho dữ liệu Vanilla + **168 Mod packs** từ `usebeacon.app` và công cụ tự thêm Mod mới.
+Ứng dụng web cấu hình server game (ARK: Survival Ascended, ARK: Survival Evolved, Palworld, 7 Days to Die) chạy 100% client-side trên **GitHub Pages**, tích hợp sẵn kho dữ liệu Vanilla + **194 Mod packs** và công cụ tự thêm Mod mới.
+
+> Phát triển bởi **TG Server** — Dựa theo cấu trúc của Beacon.
 
 ## Supported Games
 - **ARK: Survival Ascended (ASA)** — 360 config options, 509 creatures, 2,094 engrams, 313 loot drops, 331 spawn points, 9 maps
